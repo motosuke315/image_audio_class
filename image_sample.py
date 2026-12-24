@@ -234,3 +234,20 @@ def filtered_image(file_path, window_name="filter"):
     print(title)
     named_show(window_name+"_"+key)
     imshow(dstMat, window_name+"_"+key)
+
+
+# ===== フィルタを用いたエッジ検出（スライドを見ずに作った版） =====
+def kernel_edge_image(file_path, window_name="kernel_edge"):
+  srcMat = cv2.imread(file_path, 0) # グレースケールで読み込む
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # ソーベルフィルタ：左右の明るさの差が大きい所（縦の輪郭）を取り出す
+  kernel = np.array([[-1, 0, 1],
+                     [-2, 0, 2],
+                     [-1, 0, 1]])
+  dstMat = cv2.filter2D(srcMat, -1, kernel)
+
+  named_show(window_name)
+  imshow(dstMat, window_name)
