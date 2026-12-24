@@ -145,3 +145,60 @@ def negative_image(file_path, window_name="src"):
   """
   named_show(window_name)  # 画像を表示する枠を作成(授業用自作関数)
   imshow(srcMat, window_name) # 画像を表示(授業用自作関数)
+
+
+# ===== 特定色の抽出（スライドを見ずに作った版） =====
+def pickcolor_image(file_path, h_min, h_max, window_name="pick"):
+  srcMat = cv2.imread(file_path, 1) # カラーで読み込む
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  hsv = cv2.cvtColor(srcMat, cv2.COLOR_BGR2HSV) # BGR→HSVに変換
+  lower = np.array([h_min, 150, 100]) # 色相・彩度・明度の下限
+  upper = np.array([h_max, 255, 255]) # 色相・彩度・明度の上限
+  mask = cv2.inRange(hsv, lower, upper) # 範囲内の画素だけ白にする
+  dstMat = cv2.bitwise_and(srcMat, srcMat, mask=mask) # 範囲外を黒にする
+
+  named_show(window_name)
+  imshow(dstMat, window_name)
+
+
+# ===== ヒストグラム（スライドを見ずに作った版） =====
+def show_histgram(file_path, window_name="hist"):
+  srcMat = cv2.imread(file_path, 1)
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  named_show(window_name)
+  imshow(srcMat, window_name)
+
+  # B・G・Rごとに、明るさ0〜255の画素数を数えてグラフにする
+  for i, color in enumerate(["b", "g", "r"]):
+    hist = cv2.calcHist([srcMat], [i], None, [256], [0, 256])
+    plt.plot(hist, color=color, label=color.upper())
+  plt.title("Histogram")
+  plt.xlabel("Pixel Value (0-255)")
+  plt.ylabel("Number of Pixels")
+  plt.legend()
+  plt.show()
+
+
+# ===== ヒストグラム平坦化（スライドを見ずに作った版） =====
+def histogram_equal(file_path, window_name="equal"):
+  srcMat = cv2.imread(file_path, 1)
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  named_show(window_name+"_before")
+  imshow(srcMat, window_name+"_before") # 元の画像
+
+  # 色を崩さないように、明るさ(Y)だけを平坦化する
+  ycc = cv2.cvtColor(srcMat, cv2.COLOR_BGR2YCrCb)
+  ycc[:, :, 0] = cv2.equalizeHist(ycc[:, :, 0])
+  dstMat = cv2.cvtColor(ycc, cv2.COLOR_YCrCb2BGR)
+
+  named_show(window_name+"_after")
+  imshow(dstMat, window_name+"_after") # 平坦化した画像
