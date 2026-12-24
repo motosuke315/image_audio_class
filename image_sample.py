@@ -352,3 +352,60 @@ def template_matching(file_path, template_path, threshold=0.7, window_name="temp
   named_show(window_name)
   imshow(srcMat, window_name)
   print(f"しきい値{threshold}で見つかった数：{count}個")
+
+
+# ===== 輪郭解析・フーリエ記述子（スライドを見ずに作った版） =====
+def contours(file_path, keep=10, window_name="contours"):
+  srcMat = cv2.imread(file_path, 1)
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # 前処理：ぼかして、背景（明るい）と物体（暗い）を白黒に分ける
+  gray = cv2.cvtColor(srcMat, cv2.COLOR_BGR2GRAY)
+  gray = cv2.GaussianBlur(gray, (9, 9), 0)
+  _, binary = cv2.threshold(gray, 230, 255, cv2.THRESH_BINARY_INV)
+
+  # 一番外側の輪郭を取り出し、小さいゴミを除く
+  found, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+  found = [c for c in found if cv2.contourArea(c) > 10000]
+  print(f"見つかった輪郭：{len(found)}個")
+  if len(found) == 0:
+    return
+
+  restored = np.zeros((500, 500, 3), np.uint8) # 復元した形を描く黒い画像
+  for i, cnt in enumerate(found):
+    # 形の特徴：面積と円形度（1に近いほど丸い）
+    area = cv2.contourArea(cnt)
+    length = cv2.arcLength(cnt, True)
+    circularity = 4 * np.pi * area / length**2
+    x, y, w, h = cv2.boundingRect(cnt)
+    print(f"{i}番：面積 {area:.0f}　円形度 {circularity:.2f}")
+    cv2.drawContours(srcMat, [cnt], -1, (0, 255, 0), 5)
+    cv2.putText(srcMat, str(i), (x, y), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 0, 255), 5)
+
+  named_show(window_name)
+  imshow(cv2.resize(srcMat, None, fx=0.4, fy=0.4), window_name)
+
+  # --- ここからフーリエ記述子（一番大きい輪郭を使う） ---
+  cnt = max(found, key=cv2.contourArea)
+  points = cnt[:, 0, 0] + 1j * cnt[:, 0, 1] # 座標(x, y)を複素数 x+yi にする
+  descriptors = np.fft.fft(points)
+  if abs(descriptors[-1]) > abs(descriptors[1]): # 輪郭をたどる向きをそろえる
+    descriptors = np.fft.fft(points[::-1])
+
+  descriptors[0] = 0 # ① 位置の情報を消す
+  descriptors = descriptors / np.abs(descriptors[1]) # ② 大きさをそろえる
+  print("フーリエ記述子（2〜6番目の大きさ）：", np.round(np.abs(descriptors[2:7]), 4))
+
+  # ③ 細かいギザギザ（高周波）を消す。fftの結果では、高周波は真ん中にある
+  smooth = descriptors.copy()
+  smooth[keep+1:-keep] = 0
+
+  # 元に戻す：200倍に拡大し、画像の中央(250, 250)へずらす
+  for desc, color, thick in [(descriptors, (255, 255, 255), 5), (smooth, (0, 0, 255), 2)]:
+    p = np.fft.ifft(desc) * len(desc) * 200
+    pts = np.stack([p.real + 250, p.imag + 250], axis=1).astype(np.int32)
+    cv2.polylines(restored, [pts], True, color, thick)
+  named_show(window_name+"_restored")
+  imshow(restored, window_name+"_restored") # 白：元の輪郭　赤：滑らかにした輪郭
