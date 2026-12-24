@@ -251,3 +251,18 @@ def kernel_edge_image(file_path, window_name="kernel_edge"):
 
   named_show(window_name)
   imshow(dstMat, window_name)
+
+
+# ===== OpenCV関数を用いたエッジ検出（スライドを見ずに作った版） =====
+def func_edge_image(file_path, window_name="func_edge"):
+  srcMat = cv2.imread(file_path, 0) # グレースケールで読み込む
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # Canny法：100より弱い輪郭は捨て、200より強い輪郭は残す
+  # その間は、強い輪郭につながっているものだけ残す
+  dstMat = cv2.Canny(srcMat, 100, 200)
+
+  named_show(window_name)
+  imshow(dstMat, window_name)
