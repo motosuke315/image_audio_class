@@ -202,3 +202,35 @@ def histogram_equal(file_path, window_name="equal"):
 
   named_show(window_name+"_after")
   imshow(dstMat, window_name+"_after") # 平坦化した画像
+
+
+# ===== フィルタ処理（スライドを見ずに作った版） =====
+def filtered_image(file_path, window_name="filter"):
+  srcMat = cv2.imread(file_path, 1)
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # 平滑化（ぼかし）：周りの9画素の平均をとる
+  kernel_blur = np.ones((3, 3), np.float32) / 9
+  # 鮮鋭化（シャープネス）
+  kernel_sharpen = np.array([[ 0, -1,  0],
+                             [-1,  5, -1],
+                             [ 0, -1,  0]])
+  # エンボス（浮き出し）加工
+  kernel_emboss = np.array([[-2, -1, 0],
+                            [-1,  1, 1],
+                            [ 0,  1, 2]])
+
+  print("元の画像")
+  named_show(window_name+"_src")
+  imshow(srcMat, window_name+"_src")
+
+  filters = [("平滑化", "blur", kernel_blur),
+             ("鮮鋭化", "sharpen", kernel_sharpen),
+             ("エンボス", "emboss", kernel_emboss)]
+  for title, key, kernel in filters:
+    dstMat = cv2.filter2D(srcMat, -1, kernel) # フィルタをかける
+    print(title)
+    named_show(window_name+"_"+key)
+    imshow(dstMat, window_name+"_"+key)
