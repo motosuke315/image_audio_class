@@ -266,3 +266,59 @@ def func_edge_image(file_path, window_name="func_edge"):
 
   named_show(window_name)
   imshow(dstMat, window_name)
+
+
+# ===== ハフ変換：直線の検出（スライドを見ずに作った版） =====
+def Hough_image(file_path, window_name="hough"):
+  srcMat = cv2.imread(file_path, 0) # グレースケールで読み込む
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # 前処理：軽くぼかして葉などの細かい模様を減らし、エッジを取り出す
+  blur = cv2.GaussianBlur(srcMat, (3, 3), 0)
+  edges = cv2.Canny(blur, 100, 200)
+  named_show(window_name+"_edge")
+  imshow(edges, window_name+"_edge")
+
+  # 直線を探す（threshold：直線とみなす票数、minLineLength：最短の長さ、maxLineGap：つなげてよいすき間）
+  lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold=60, minLineLength=60, maxLineGap=5)
+
+  # 見つけた直線を緑色で描く
+  dstMat = cv2.cvtColor(srcMat, cv2.COLOR_GRAY2BGR)
+  count = 0
+  if lines is not None:
+    for x1, y1, x2, y2 in lines.reshape(-1, 4):
+      cv2.line(dstMat, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
+      count += 1
+  named_show(window_name+"_line")
+  imshow(dstMat, window_name+"_line")
+  print(f"見つかった直線：{count}本")
+
+
+# ===== ハフ変換：円の検出（スライドを見ずに作った版） =====
+def Circle_Hough_image(file_path, window_name="circle"):
+  srcMat = cv2.imread(file_path, 1)
+  if srcMat is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # 前処理：グレースケールにして、ぼかして細かい模様を消す
+  gray = cv2.cvtColor(srcMat, cv2.COLOR_BGR2GRAY)
+  gray = cv2.medianBlur(gray, 9)
+
+  # 円を探す（minDist：円の中心どうしの最短距離、minRadius・maxRadius：半径の範囲）
+  circles = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp=1, minDist=300,
+                             param1=200, param2=40, minRadius=120, maxRadius=280)
+
+  # 見つけた円を緑色、中心を赤色で描く
+  count = 0
+  if circles is not None:
+    for x, y, r in circles.reshape(-1, 3):
+      cv2.circle(srcMat, (int(x), int(y)), int(r), (0, 255, 0), 5)
+      cv2.circle(srcMat, (int(x), int(y)), 5, (0, 0, 255), -1)
+      count += 1
+  dstMat = cv2.resize(srcMat, None, fx=0.4, fy=0.4) # 大きいので縮小して表示
+  named_show(window_name)
+  imshow(dstMat, window_name)
+  print(f"見つかった円：{count}個")
