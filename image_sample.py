@@ -120,3 +120,28 @@ def split_image(file_path, window_name="src"):
 
   named_show(window_name+"RGB")
   imshow(RGB_Mat, window_name+"RGB")
+
+
+# ===== 第7節 sample4_negative：ネガポジ変換 =====
+def negative_image(file_path, window_name="src"):
+  srcMat = cv2.imread(file_path, 1) # 画像を読み込み、配列にする
+
+  # 画像が正常にオープンできたか確認
+  if srcMat is None:
+    print("Not load image：画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1) # Exit with success
+
+  named_show(window_name)  # 画像を表示する枠を作成(授業用自作関数)
+  imshow(srcMat, window_name) # 画像を表示(授業用自作関数)
+
+  srcMat = 255 - srcMat #２５５から現在値を引き算することで、明るさの表現が逆転する。
+
+  """
+  if len(srcMat.shape) == 3: #カラー画像か確認
+    for i in range(0, 3): #３つのチャンネルそれぞれに対して、各255を反転する場合。
+      srcMat[:, :, i] = 255 - srcMat[:, :, i]
+  else:
+    print("カラー画像でないため、分離できません。")
+  """
+  named_show(window_name)  # 画像を表示する枠を作成(授業用自作関数)
+  imshow(srcMat, window_name) # 画像を表示(授業用自作関数)
