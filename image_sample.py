@@ -322,3 +322,33 @@ def Circle_Hough_image(file_path, window_name="circle"):
   named_show(window_name)
   imshow(dstMat, window_name)
   print(f"見つかった円：{count}個")
+
+
+# ===== テンプレートマッチング（スライドを見ずに作った版） =====
+def template_matching(file_path, template_path, threshold=0.7, window_name="template"):
+  srcMat = cv2.imread(file_path, 1)
+  template = cv2.imread(template_path, 1)
+  if srcMat is None or template is None:
+    print("画像がロードできません。ファイル名を確認してください。")
+    sys.exit(-1)
+
+  # 見本を1画素ずつずらしながら、似ている度合い（最大1）を計算する
+  gray = cv2.cvtColor(srcMat, cv2.COLOR_BGR2GRAY)
+  temp = cv2.cvtColor(template, cv2.COLOR_BGR2GRAY)
+  h, w = temp.shape
+  result = cv2.matchTemplate(gray, temp, cv2.TM_CCOEFF_NORMED)
+
+  # 似ている順に取り出し、その周りは同じ物とみなして消す（重複をまとめる）
+  count = 0
+  while True:
+    _, score, _, (x, y) = cv2.minMaxLoc(result)
+    if score < threshold:
+      break
+    cv2.rectangle(srcMat, (x, y), (x+w, y+h), (0, 0, 255), 3)
+    result[max(0, y-h//2):y+h//2+1, max(0, x-w//2):x+w//2+1] = -1
+    count += 1
+    print(f"{count}個目：位置({x}, {y})　似ている度合い {score:.2f}")
+
+  named_show(window_name)
+  imshow(srcMat, window_name)
+  print(f"しきい値{threshold}で見つかった数：{count}個")
